@@ -1,26 +1,44 @@
-import SurveyCard, { type SurveyCardProps } from "../components/survey-card";
-
-const DEFAULT_IMAGE =
-  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png";
-
-const surveys: SurveyCardProps[] = Array.from({ length: 6 }).map((_, i) => ({
-  title: `Sample Survey ${i + 1}`,
-  description: "This is a sample survey description",
-  view: 1600,
-  count: 10,
-  image: DEFAULT_IMAGE,
-  address: `${i}`,
-}));
+import { useEffect, useState } from "react";
+import SurveyCard from "../components/survey-card";
+import { DEFAULT_IMAGE } from "../constant";
+import { fetchSurveys, type OnchainSurvey } from "../lib/onchain";
 
 export default function AllSurveys() {
+  const [surveys, setSurveys] = useState<OnchainSurvey[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string>();
+
+  useEffect(() => {
+    fetchSurveys()
+      .then((list) => setSurveys(list.reverse()))
+      .catch((e) => {
+        console.error(e);
+        setError("Failed to load surveys from the chain");
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
   return (
     <div className="grid grid-cols-4 gap-4">
       <div className="flex flex-col justify-center items-center">
         <h1 className="text-2xl font-extrabold">Live Surveys</h1>
         <span className="font-light">Join the surveys!</span>
+        {loading && <span className="text-sm mt-2">Loading...</span>}
+        {error && <span className="text-sm mt-2 text-red-500">{error}</span>}
+        {!loading && !error && surveys.length === 0 && (
+          <span className="text-sm mt-2">No surveys yet</span>
+        )}
       </div>
       {surveys.map((survey) => (
-        <SurveyCard key={survey.address} {...survey} />
+        <SurveyCard
+          key={survey.address}
+          title={survey.title}
+          description={survey.description}
+          view={0}
+          count={survey.count}
+          image={DEFAULT_IMAGE}
+          address={survey.address}
+        />
       ))}
     </div>
   );

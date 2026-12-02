@@ -2,6 +2,9 @@
 export const SURVEY_FACTORY =
   "0x5FbDB2315678afecb367f032d93F642f64180aa3" as const;
 
+export const DEFAULT_IMAGE =
+  "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png";
+
 export const SURVEY_FACTORY_ABI = [
   {
     "inputs": [
