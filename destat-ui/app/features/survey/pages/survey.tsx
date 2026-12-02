@@ -21,7 +21,18 @@ import { Input } from "~/components/ui/input";
 import MessageBubble from "../components/message-bubble";
 import SurveyResultView from "../components/survey-result-view";
 import { SURVEY_ABI } from "../constant";
+import { saveAnswer } from "../lib/offchain";
+import { supabase } from "~/lib/supabase";
 import type { Route } from "./+types/survey";
+
+// 상세 페이지 진입 시 조회수 증가
+export const loader = async ({ params }: Route.LoaderArgs) => {
+  const { error } = await supabase.rpc("increment_survey_view", {
+    p_id: params.surveyId.toLowerCase(),
+  });
+  if (error) console.error("increment_survey_view failed:", error.message);
+  return null;
+};
 
 export default function Survey({ params }: Route.ComponentProps) {
   const surveyAddress = params.surveyId as Address;
@@ -61,6 +72,7 @@ export default function Survey({ params }: Route.ComponentProps) {
     hash,
   });
   const [formError, setFormError] = useState<string>();
+  const [submitted, setSubmitted] = useState<number[]>([]);
 
   const count = answers?.length ?? 0;
   const finished = target !== undefined && BigInt(count) >= target;
@@ -70,10 +82,21 @@ export default function Survey({ params }: Route.ComponentProps) {
       (a) => a.respondent.toLowerCase() === address.toLowerCase(),
     );
 
-  // 응답 트랜잭션이 확정되면 결과 페이지로 이동
+  // 응답 트랜잭션이 확정되면 Supabase에 응답을 기록하고 결과 페이지로 이동
   useEffect(() => {
-    if (!isSuccess) return;
-    refetchAnswers().then(() => navigate(`/survey/${surveyAddress}/result`));
+    if (!isSuccess || !hash || !address) return;
+    saveAnswer({
+      survey_id: surveyAddress,
+      respondent: address,
+      answers: submitted,
+      tx_hash: hash,
+    })
+      .catch((e) => console.error("Failed to save answer off-chain", e))
+      .finally(() =>
+        refetchAnswers().then(() =>
+          navigate(`/survey/${surveyAddress}/result`),
+        ),
+      );
   }, [isSuccess]);
 
   const submitAnswer = (e: React.FormEvent<HTMLFormElement>) => {
@@ -90,10 +113,12 @@ export default function Survey({ params }: Route.ComponentProps) {
       setFormError("Please answer every question");
       return;
     }
+    const answerList = selected.map(Number);
+    setSubmitted(answerList);
     writeContract({
       ...contract,
       functionName: "submitAnswer",
-      args: [{ respondent: address, answers: selected.map(Number) }],
+      args: [{ respondent: address, answers: answerList }],
     });
   };
 

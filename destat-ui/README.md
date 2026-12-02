@@ -15,3 +15,13 @@ npm run dev   # http://localhost:5173
 npm run build
 npm run start
 ```
+
+## Supabase
+
+설문 이미지, 조회수, 응답 기록 같은 오프체인 데이터는 Supabase에 저장한다.
+스키마는 `app/features/*/schema.ts`(drizzle), 마이그레이션은 `db/migration/`에 있다.
+
+```bash
+cp .env.example .env   # Supabase URL, publishable key, DATABASE_URL 입력
+npm run db:migrate     # 테이블, RLS 정책, RPC 함수, images 버킷 생성
+```

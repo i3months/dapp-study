@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import SurveyCard from "../components/survey-card";
 import { DEFAULT_IMAGE } from "../constant";
+import { fetchSurveyRows, type SurveyRow } from "../lib/offchain";
 import { fetchSurveys, type OnchainSurvey } from "../lib/onchain";
 
 export default function AllSurveys() {
   const [surveys, setSurveys] = useState<OnchainSurvey[]>([]);
+  const [rows, setRows] = useState<Map<string, SurveyRow>>(new Map());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>();
 
@@ -16,6 +18,10 @@ export default function AllSurveys() {
         setError("Failed to load surveys from the chain");
       })
       .finally(() => setLoading(false));
+    // 이미지, 조회수 같은 오프체인 메타데이터는 Supabase에서 가져와 합친다
+    fetchSurveyRows()
+      .then(setRows)
+      .catch((e) => console.error("Failed to load survey metadata", e));
   }, []);
 
   return (
@@ -29,17 +35,20 @@ export default function AllSurveys() {
           <span className="text-sm mt-2">No surveys yet</span>
         )}
       </div>
-      {surveys.map((survey) => (
-        <SurveyCard
-          key={survey.address}
-          title={survey.title}
-          description={survey.description}
-          view={0}
-          count={survey.count}
-          image={DEFAULT_IMAGE}
-          address={survey.address}
-        />
-      ))}
+      {surveys.map((survey) => {
+        const row = rows.get(survey.address.toLowerCase());
+        return (
+          <SurveyCard
+            key={survey.address}
+            title={survey.title}
+            description={survey.description}
+            view={row?.view ?? 0}
+            count={survey.count}
+            image={row?.image ?? DEFAULT_IMAGE}
+            address={survey.address}
+          />
+        );
+      })}
     </div>
   );
 }

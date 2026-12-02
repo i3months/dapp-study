@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { decodeEventLog, parseEther } from "viem";
 import {
   useAccount,
@@ -17,17 +17,21 @@ import {
 } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import { SURVEY_FACTORY, SURVEY_FACTORY_ABI } from "../constant";
+import { saveSurveyMetadata, type SurveyMetadata } from "../lib/offchain";
 
-interface Question {
+type Question = {
   question: string;
   options: string[];
-}
+};
 
 const emptyQuestion = (): Question => ({ question: "", options: [""] });
 
 export default function CreateSurvey() {
   const [questions, setQuestions] = useState<Question[]>([emptyQuestion()]);
   const [image, setImage] = useState("");
+  const [imageFile, setImageFile] = useState<File>();
+  const [metadata, setMetadata] = useState<Omit<SurveyMetadata, "id">>();
+  const [saveStatus, setSaveStatus] = useState<string>();
   const { address } = useAccount();
   const {
     data: hash,
@@ -56,6 +60,18 @@ export default function CreateSurvey() {
       }
     }
   }, [receipt]);
+
+  // 컨트랙트 배포가 확정되면 이미지와 메타데이터를 Supabase에 저장
+  useEffect(() => {
+    if (!surveyAddress || !metadata) return;
+    setSaveStatus("Saving survey metadata...");
+    saveSurveyMetadata({ ...metadata, id: surveyAddress }, imageFile)
+      .then(() => setSaveStatus("Survey metadata saved"))
+      .catch((e) => {
+        console.error(e);
+        setSaveStatus("Failed to save metadata (survey is still on-chain)");
+      });
+  }, [surveyAddress]);
 
   const updateQuestion = (i: number, value: string) =>
     setQuestions((qs) =>
@@ -88,6 +104,7 @@ export default function CreateSurvey() {
   const previewImage = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setImageFile(file);
     const reader = new FileReader();
     reader.onloadend = () => setImage(reader.result as string);
     reader.readAsDataURL(file);
@@ -105,6 +122,14 @@ export default function CreateSurvey() {
     const targetNumber = BigInt(formData.get("target") as string);
     const pool = formData.get("pool") as string;
 
+    setMetadata({
+      title,
+      description,
+      target_number: Number(targetNumber),
+      reward_amount: Number(pool) / Number(targetNumber),
+      questions,
+      owner: address,
+    });
     writeContract({
       address: SURVEY_FACTORY,
       abi: SURVEY_FACTORY_ABI,
@@ -249,6 +274,9 @@ export default function CreateSurvey() {
                   {surveyAddress}
                 </Link>
               </p>
+            )}
+            {saveStatus && (
+              <p className="text-sm text-muted-foreground">{saveStatus}</p>
             )}
           </form>
         </CardContent>
