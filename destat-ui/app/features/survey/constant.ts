@@ -1,6 +1,6 @@
-// SurveyFactory 배포 주소 (hardhat 로컬 노드 기준, 배포 후 갱신)
+// SurveyFactory 배포 주소 (Kaia Kairos 테스트넷)
 export const SURVEY_FACTORY =
-  "0x5FbDB2315678afecb367f032d93F642f64180aa3" as const;
+  "0x17d1248e09195673536ea1E5695C0761E81c626A" as const;
 
 export const DEFAULT_IMAGE =
   "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png";
