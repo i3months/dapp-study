@@ -44,3 +44,9 @@ export async function saveAnswer(answer: {
     .insert({ ...answer, survey_id: answer.survey_id.toLowerCase() });
   if (error) throw error;
 }
+
+export async function fetchAnswerDates(): Promise<string[]> {
+  const { data, error } = await supabase.from("answer").select("created_at");
+  if (error) throw error;
+  return data.map((row) => row.created_at);
+}

@@ -1,11 +1,14 @@
 import { createModal } from "@rabby-wallet/rabbykit";
 import { createConfig, http } from "wagmi";
-import { hardhat } from "wagmi/chains";
+import { kairos } from "wagmi/chains";
+
+// Kaia 테스트넷(Kairos, chainId 1001)
+export const TARGET_CHAIN = kairos;
 
 export const config = createConfig({
-  chains: [hardhat],
+  chains: [kairos],
   transports: {
-    [hardhat.id]: http(),
+    [kairos.id]: http(),
   },
   ssr: true,
 });

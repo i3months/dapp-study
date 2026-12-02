@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { decodeEventLog, parseEther } from "viem";
+import { decodeEventLog, formatEther, parseEther } from "viem";
 import {
   useAccount,
+  useReadContract,
   useWaitForTransactionReceipt,
   useWriteContract,
 } from "wagmi";
@@ -16,6 +17,7 @@ import {
   CardTitle,
 } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
+import { useEnsureChain } from "~/lib/use-ensure-chain";
 import { SURVEY_FACTORY, SURVEY_FACTORY_ABI } from "../constant";
 import { saveSurveyMetadata, type SurveyMetadata } from "../lib/offchain";
 
@@ -32,7 +34,19 @@ export default function CreateSurvey() {
   const [imageFile, setImageFile] = useState<File>();
   const [metadata, setMetadata] = useState<Omit<SurveyMetadata, "id">>();
   const [saveStatus, setSaveStatus] = useState<string>();
+  const [formError, setFormError] = useState<string>();
+  const { data: minPool } = useReadContract({
+    address: SURVEY_FACTORY,
+    abi: SURVEY_FACTORY_ABI,
+    functionName: "min_pool_amount",
+  });
+  const { data: minReward } = useReadContract({
+    address: SURVEY_FACTORY,
+    abi: SURVEY_FACTORY_ABI,
+    functionName: "min_reward_amount",
+  });
   const { address } = useAccount();
+  const ensureChain = useEnsureChain();
   const {
     data: hash,
     writeContract,
@@ -110,17 +124,37 @@ export default function CreateSurvey() {
     reader.readAsDataURL(file);
   };
 
-  const createSurvey = (e: React.FormEvent<HTMLFormElement>) => {
+  const createSurvey = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    setFormError(undefined);
     const formData = new FormData(e.currentTarget);
     if (!address) {
-      alert("Please connect your wallet first");
+      setFormError("Please connect your wallet first");
       return;
     }
     const title = formData.get("title") as string;
     const description = formData.get("description") as string;
     const targetNumber = BigInt(formData.get("target") as string);
     const pool = formData.get("pool") as string;
+    const value = parseEther(pool);
+
+    // 컨트랙트의 require 조건을 미리 검사해 실패할 트랜잭션을 보내지 않는다
+    if (minPool !== undefined && value < minPool) {
+      setFormError(`Reward pool must be at least ${formatEther(minPool)} KAIA`);
+      return;
+    }
+    if (minReward !== undefined && value / targetNumber < minReward) {
+      setFormError(
+        `Reward per respondent must be at least ${formatEther(minReward)} KAIA`,
+      );
+      return;
+    }
+    try {
+      await ensureChain();
+    } catch {
+      setFormError("Please switch your wallet to Kaia Kairos testnet");
+      return;
+    }
 
     setMetadata({
       title,
@@ -135,7 +169,7 @@ export default function CreateSurvey() {
       abi: SURVEY_FACTORY_ABI,
       functionName: "createSurvey",
       args: [{ title, description, targetNumber, questions }],
-      value: parseEther(pool),
+      value,
     });
   };
 
@@ -169,7 +203,11 @@ export default function CreateSurvey() {
                 name="pool"
                 step="any"
                 min={0}
-                placeholder="ex) 1 (KAIA)"
+                placeholder={
+                  minPool !== undefined
+                    ? `min ${formatEther(minPool)} KAIA`
+                    : "ex) 1 (KAIA)"
+                }
                 required
               />
             </label>
@@ -259,9 +297,9 @@ export default function CreateSurvey() {
                   ? "Deploying survey..."
                   : "Create"}
             </Button>
-            {writeError && (
+            {(formError || writeError) && (
               <p className="text-sm text-red-500 break-all">
-                {writeError.message.split("\n")[0]}
+                {formError ?? writeError?.message.split("\n")[0]}
               </p>
             )}
             {surveyAddress && (

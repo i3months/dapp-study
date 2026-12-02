@@ -18,6 +18,7 @@ import {
   CardTitle,
 } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
+import { useEnsureChain } from "~/lib/use-ensure-chain";
 import MessageBubble from "../components/message-bubble";
 import SurveyResultView from "../components/survey-result-view";
 import { SURVEY_ABI } from "../constant";
@@ -39,6 +40,7 @@ export default function Survey({ params }: Route.ComponentProps) {
   const contract = { address: surveyAddress, abi: SURVEY_ABI } as const;
   const navigate = useNavigate();
   const { address } = useAccount();
+  const ensureChain = useEnsureChain();
 
   const { data: title } = useReadContract({ ...contract, functionName: "title" });
   const { data: description } = useReadContract({
@@ -99,7 +101,7 @@ export default function Survey({ params }: Route.ComponentProps) {
       );
   }, [isSuccess]);
 
-  const submitAnswer = (e: React.FormEvent<HTMLFormElement>) => {
+  const submitAnswer = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormError(undefined);
     if (!address) {
@@ -111,6 +113,12 @@ export default function Survey({ params }: Route.ComponentProps) {
     const selected = questions.map((_, i) => formData.get(i.toString()));
     if (selected.some((v) => v === null)) {
       setFormError("Please answer every question");
+      return;
+    }
+    try {
+      await ensureChain();
+    } catch {
+      setFormError("Please switch your wallet to Kaia Kairos testnet");
       return;
     }
     const answerList = selected.map(Number);

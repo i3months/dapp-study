@@ -1,6 +1,6 @@
 import { getPublicClient } from "@wagmi/core";
 import type { Address } from "viem";
-import { config } from "~/lib/wagmi";
+import { config, TARGET_CHAIN } from "~/lib/wagmi";
 import { SURVEY_ABI, SURVEY_FACTORY, SURVEY_FACTORY_ABI } from "../constant";
 
 export interface OnchainSurvey {
@@ -13,7 +13,7 @@ export interface OnchainSurvey {
   respondents: Address[];
 }
 
-const client = () => getPublicClient(config);
+const client = () => getPublicClient(config, { chainId: TARGET_CHAIN.id });
 
 // SurveyFactory에 등록된 모든 Survey 컨트랙트의 기본 정보를 읽어온다
 export async function fetchSurveys(): Promise<OnchainSurvey[]> {

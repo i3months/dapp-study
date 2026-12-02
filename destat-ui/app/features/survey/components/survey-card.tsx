@@ -17,6 +17,7 @@ export interface SurveyCardProps {
   count: number;
   image: string;
   address: string;
+  linkToResult?: boolean;
 }
 
 export default function SurveyCard({
@@ -26,6 +27,7 @@ export default function SurveyCard({
   count,
   image,
   address,
+  linkToResult = false,
 }: SurveyCardProps) {
   return (
     <Card className="max-w-92">
@@ -56,7 +58,11 @@ export default function SurveyCard({
       </CardContent>
       <CardFooter>
         <Button asChild className="w-full">
-          <Link to={`/survey/${address}`}>Join</Link>
+          {linkToResult ? (
+            <Link to={`/survey/${address}/result`}>View Result</Link>
+          ) : (
+            <Link to={`/survey/${address}`}>Join</Link>
+          )}
         </Button>
       </CardFooter>
     </Card>

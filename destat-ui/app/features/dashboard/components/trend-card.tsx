@@ -12,16 +12,14 @@ export default function TrendCard({
   title,
   value,
   trendValue,
-  trendMessage,
+  up = true,
   periodMessage,
-  up,
 }: {
   title: string;
   value: string;
-  trendValue: string;
-  trendMessage: string;
+  trendValue?: string;
+  up?: boolean;
   periodMessage: string;
-  up: boolean;
 }) {
   const Icon = up ? TrendingUpIcon : TrendingDownIcon;
   return (
@@ -31,16 +29,15 @@ export default function TrendCard({
         <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
           {value}
         </CardTitle>
-        <CardAction className="flex items-center gap-1 text-sm">
-          <Icon className="size-4" />
-          {trendValue}
-        </CardAction>
+        {trendValue && (
+          <CardAction className="flex items-center gap-1 text-sm">
+            <Icon className="size-4" />
+            {trendValue}
+          </CardAction>
+        )}
       </CardHeader>
-      <CardFooter className="flex-col items-start gap-1.5 text-sm">
-        <div className="line-clamp-1 flex gap-2 font-medium">
-          {trendMessage} <Icon className="size-4" />
-        </div>
-        <div className="text-muted-foreground">{periodMessage}</div>
+      <CardFooter className="text-sm text-muted-foreground">
+        {periodMessage}
       </CardFooter>
     </Card>
   );
