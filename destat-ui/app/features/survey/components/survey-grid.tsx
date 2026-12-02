@@ -41,6 +41,7 @@ export default function SurveyGrid({
           image={survey.image}
           address={survey.address}
           linkToResult={linkToResult || survey.finished}
+          finished={survey.finished}
         />
       ))}
     </div>

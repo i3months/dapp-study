@@ -5,9 +5,9 @@ export default function AllSurveys() {
   const { surveys, loading, error } = useSurveys();
   return (
     <SurveyGrid
-      title="Live Surveys"
+      title="All Surveys"
       subtitle="Join the surveys!"
-      surveys={surveys.filter((s) => !s.finished)}
+      surveys={surveys}
       loading={loading}
       error={error}
     />

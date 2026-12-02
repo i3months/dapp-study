@@ -18,6 +18,7 @@ export interface SurveyCardProps {
   image: string;
   address: string;
   linkToResult?: boolean;
+  finished?: boolean;
 }
 
 export default function SurveyCard({
@@ -28,12 +29,20 @@ export default function SurveyCard({
   image,
   address,
   linkToResult = false,
+  finished = false,
 }: SurveyCardProps) {
   return (
     <Card className="max-w-92">
       <CardHeader>
         <div className="flex flex-row justify-between items-center gap-2">
-          <CardTitle className="line-clamp-1">{title}</CardTitle>
+          <div className="flex items-center gap-2 min-w-0">
+            <CardTitle className="line-clamp-1">{title}</CardTitle>
+            {finished && (
+              <span className="shrink-0 rounded-full bg-gray-200 px-2 py-0.5 text-[10px] font-semibold text-gray-600">
+                Finished
+              </span>
+            )}
+          </div>
           <div className="flex flex-row gap-2 shrink-0">
             <div className="flex flex-row items-center text-xs gap-0.5">
               <EyeIcon size={17} />
