@@ -9,10 +9,13 @@
     "typecheck": "react-router typegen && tsc"
   },
   "dependencies": {
+    "@rabby-wallet/rabbykit": "^0.1.4",
     "@radix-ui/react-navigation-menu": "^1.2.14",
     "@radix-ui/react-slot": "^1.2.3",
     "@react-router/node": "^7.9.2",
     "@react-router/serve": "^7.9.2",
+    "@tanstack/react-query": "^5.108.4",
+    "@wagmi/core": "^2.22.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "isbot": "^5.1.31",
@@ -20,7 +23,10 @@
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "react-router": "^7.9.2",
-    "tailwind-merge": "^3.3.1"
+    "recharts": "^2.15.4",
+    "tailwind-merge": "^3.3.1",
+    "viem": "^2.58.8",
+    "wagmi": "^2.19.5"
   },
   "devDependencies": {
     "@react-router/dev": "^7.9.2",

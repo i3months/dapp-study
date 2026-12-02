@@ -1,4 +1,11 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { decodeEventLog, parseEther } from "viem";
+import {
+  useAccount,
+  useWaitForTransactionReceipt,
+  useWriteContract,
+} from "wagmi";
+import { Link } from "react-router";
 import { MinusIcon, PlusIcon } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import {
@@ -9,6 +16,7 @@ import {
   CardTitle,
 } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
+import { SURVEY_FACTORY, SURVEY_FACTORY_ABI } from "../constant";
 
 interface Question {
   question: string;
@@ -20,6 +28,34 @@ const emptyQuestion = (): Question => ({ question: "", options: [""] });
 export default function CreateSurvey() {
   const [questions, setQuestions] = useState<Question[]>([emptyQuestion()]);
   const [image, setImage] = useState("");
+  const { address } = useAccount();
+  const {
+    data: hash,
+    writeContract,
+    isPending,
+    error: writeError,
+  } = useWriteContract();
+  const { data: receipt, isLoading: isConfirming } =
+    useWaitForTransactionReceipt({ hash });
+
+  // SurveyCreated 이벤트에서 새로 배포된 Survey 컨트랙트 주소를 꺼낸다
+  const surveyAddress = useMemo(() => {
+    if (!receipt) return undefined;
+    for (const log of receipt.logs) {
+      try {
+        const event = decodeEventLog({
+          abi: SURVEY_FACTORY_ABI,
+          data: log.data,
+          topics: log.topics,
+        });
+        if (event.eventName === "SurveyCreated") {
+          return event.args.surveyAddress;
+        }
+      } catch {
+        // SurveyFactory 이벤트가 아닌 로그는 무시
+      }
+    }
+  }, [receipt]);
 
   const updateQuestion = (i: number, value: string) =>
     setQuestions((qs) =>
@@ -60,14 +96,22 @@ export default function CreateSurvey() {
   const createSurvey = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
-    const survey = {
-      title: formData.get("title") as string,
-      description: formData.get("description") as string,
-      targetNumber: Number(formData.get("target")),
-      pool: Number(formData.get("pool")),
-      questions,
-    };
-    console.log(survey);
+    if (!address) {
+      alert("Please connect your wallet first");
+      return;
+    }
+    const title = formData.get("title") as string;
+    const description = formData.get("description") as string;
+    const targetNumber = BigInt(formData.get("target") as string);
+    const pool = formData.get("pool") as string;
+
+    writeContract({
+      address: SURVEY_FACTORY,
+      abi: SURVEY_FACTORY_ABI,
+      functionName: "createSurvey",
+      args: [{ title, description, targetNumber, questions }],
+      value: parseEther(pool),
+    });
   };
 
   return (
@@ -179,9 +223,33 @@ export default function CreateSurvey() {
               />
             </label>
 
-            <Button type="submit" className="w-full">
-              Create
+            <Button
+              type="submit"
+              className="w-full"
+              disabled={isPending || isConfirming}
+            >
+              {isPending
+                ? "Confirm in wallet..."
+                : isConfirming
+                  ? "Deploying survey..."
+                  : "Create"}
             </Button>
+            {writeError && (
+              <p className="text-sm text-red-500 break-all">
+                {writeError.message.split("\n")[0]}
+              </p>
+            )}
+            {surveyAddress && (
+              <p className="text-sm">
+                Survey deployed at{" "}
+                <Link
+                  to={`/survey/${surveyAddress}`}
+                  className="font-mono underline break-all"
+                >
+                  {surveyAddress}
+                </Link>
+              </p>
+            )}
           </form>
         </CardContent>
       </Card>

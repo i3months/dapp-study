@@ -8,6 +8,7 @@ import {
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from "~/components/ui/navigation-menu";
+import WalletButton from "./wallet-button";
 
 interface MenuGroup {
   name: string;
@@ -112,7 +113,7 @@ export default function Navigation() {
             ))}
           </NavigationMenuList>
         </NavigationMenu>
-        <div className="w-24" />
+        <WalletButton />
       </div>
     </nav>
   );
