@@ -4,6 +4,7 @@ export default [
   index("features/dashboard/pages/dashboard.tsx"),
   route("/survey/all", "features/survey/pages/all-surveys.tsx"),
   route("/survey/create", "features/survey/pages/create-survey.tsx"),
+  route("/survey/:surveyId", "features/survey/pages/survey.tsx"),
   route("/archive/finish", "features/archive/pages/finished-survey.tsx"),
   route("/profile/survey", "features/profile/pages/my-surveys.tsx"),
   route("/profile/response", "features/profile/pages/my-responses.tsx"),
